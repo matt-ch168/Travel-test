@@ -1,425 +1,1062 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>波羅的海+赫爾辛基 12天行程地圖</title>
-<!-- Leaflet CSS -->
-<link
-  rel="stylesheet"
-  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-/>
-<style>
-  html, body {
-    margin:0; padding:0; height:100%;
-    font-family: Arial, sans-serif;
-    -webkit-tap-highlight-color: transparent;
-  }
-  #map {
-    position: fixed;
-    top:0; bottom:0; left:0; right:0;
-    z-index: 1;
-  }
-  #sidebar {
-    position: fixed;
-    top: 0; bottom: 0; left: 0;
-    width: 280px;
-    max-width: 80vw;
-    background: #fff;
-    overflow-y: auto;
-    box-shadow: 2px 0 5px rgba(0,0,0,0.3);
-    padding: 10px 15px;
-    z-index: 1000;
-    transform: translateX(-300px);
-    transition: transform 0.3s ease;
-  }
-  #sidebar.visible {
-    transform: translateX(0);
-  }
-  #toggleSidebarBtn {
-    position: fixed;
-    top: 15px; left: 15px;
-    z-index: 1100;
-    background: #0078d7;
-    border: none;
-    color: white;
-    padding: 8px 12px;
-    border-radius: 5px;
-    font-weight: bold;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-  }
-  #toggleSidebarBtn:active {
-    background: #005fa3;
-  }
-  ul.tree, ul.tree ul {
-    list-style: none;
-    padding-left: 1em;
-  }
-  ul.tree {
-    margin: 0;
-  }
-  ul.tree ul {
-    margin-left: 10px;
-  }
-  ul.tree li {
-    margin: 0.3em 0;
-  }
-  button.toggle {
-    background: none;
-    border: none;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 1em;
-    padding: 4px;
-    color: #0078d7;
-    text-align: left;
-    width: 100%;
-  }
-  button.toggle:focus {
-    outline: 2px solid #0078d7;
-  }
-  li.place > button {
-    font-weight: normal;
-    font-size: 0.9em;
-    color: #333;
-    white-space: normal;
-  }
-  .place-name {
-    font-weight: 600;
-  }
-  .desc {
-    font-size: 0.85em;
-    color: #666;
-  }
-  li.expanded > button.toggle {
-    font-weight: 700;
-  }
-  @media (max-width: 600px) {
-    #sidebar {
-      width: 80vw;
-    }
-  }
-</style>
-</head>
-<body>
-<button id="toggleSidebarBtn" aria-label="切換行程側邊欄">行程</button>
-<div id="sidebar" aria-label="行程目錄" role="navigation"></div>
-<div id="map"></div>
-
-<!-- Leaflet JS -->
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-const itinerary = [
-  {
-    city: "維爾紐斯 / Vilnius",
-    days: [
-      {
-        day: "Day 1",
-        title: "維爾紐斯市區 Day 1",
-        places: [
-          {name_cn:"黎明之門",name_en:"Gate of Dawn",desc_cn:"維爾紐斯著名古城門",desc_en:"Famous old city gate"},
-          {name_cn:"聖泰瑞莎教堂",name_en:"St. Theresa's Church",desc_cn:"巴洛克風格教堂",desc_en:"Baroque style church"},
-          {name_cn:"聖三一教堂",name_en:"Holy Trinity Church",desc_cn:"重要的宗教建築",desc_en:"Important religious building"},
-          {name_cn:"立陶宛國家愛樂協會",name_en:"Lithuanian National Philharmonic",desc_cn:"音樂表演場地",desc_en:"Music performance venue"},
-          {name_cn:"維爾紐斯市政廳",name_en:"Vilnius Town Hall",desc_cn:"城市行政中心",desc_en:"City administration center"}
-        ]
-      },
-      {
-        day: "Day 2",
-        title: "維爾紐斯市區 Day 2",
-        places: [
-          {name_cn:"皮利斯街",name_en:"Pilies Street",desc_cn:"熱鬧街道與商店",desc_en:"Lively street with shops"},
-          {name_cn:"簽署之屋",name_en:"House of Signatories",desc_cn:"立陶宛獨立宣言簽署地",desc_en:"Site of independence signing"},
-          {name_cn:"文學街",name_en:"Literature Street",desc_cn:"特色壁畫街",desc_en:"Street of literary murals"},
-          {name_cn:"琥珀博物館",name_en:"Amber Museum",desc_cn:"展示琥珀寶石",desc_en:"Exhibits amber gems"},
-          {name_cn:"立陶宛總統府",name_en:"Presidential Palace",desc_cn:"總統辦公地點",desc_en:"President's office"},
-          {name_cn:"維爾紐斯大學",name_en:"Vilnius University",desc_cn:"歷史悠久的大學",desc_en:"Historic university"}
-        ]
-      },
-      {
-        day: "Day 3",
-        title: "維爾紐斯 + 特拉凱一日遊",
-        places: [
-          {name_cn:"維爾紐斯主教座堂",name_en:"Vilnius Cathedral",desc_cn:"哥德式教堂",desc_en:"Gothic church"},
-          {name_cn:"主教座堂鐘塔",name_en:"Cathedral Bell Tower",desc_cn:"著名鐘塔",desc_en:"Famous bell tower"},
-          {name_cn:"奇蹟地磚",name_en:"Miracle Tiles",desc_cn:"傳說帶來好運的地磚",desc_en:"Legendary lucky tiles"},
-          {name_cn:"格迪米納斯塔",name_en:"Gediminas Tower",desc_cn:"維爾紐斯地標",desc_en:"Vilnius landmark"},
-          {name_cn:"聖安妮教堂",name_en:"St. Anne's Church",desc_cn:"哥德式教堂",desc_en:"Gothic church"},
-          {name_cn:"聖母主教座堂",name_en:"Church of St. Mary",desc_cn:"重要教堂",desc_en:"Important church"},
-          {name_cn:"對岸共和國",name_en:"Republic of Užupis",desc_cn:"藝術家共和國",desc_en:"Artists' republic"},
-          {name_cn:"【城市移動】前往特拉凱（約30-40分鐘）",name_en:"[Travel] To Trakai (~30-40 min)",desc_cn:"",desc_en:""}
-        ]
-      }
-    ]
-  },
-  {
-    city: "特拉凱 / Trakai",
-    days: [
-      {
-        day: "Day 3",
-        title: "特拉凱一日遊",
-        places: [
-          {name_cn:"特拉凱城堡",name_en:"Trakai Castle",desc_cn:"湖中城堡",desc_en:"Castle on lake"},
-          {name_cn:"特拉凱湖",name_en:"Lake Galvė",desc_cn:"城堡湖泊",desc_en:"Lake by castle"},
-          {name_cn:"特拉凱歷史博物館",name_en:"Trakai History Museum",desc_cn:"介紹特拉凱歷史",desc_en:"Trakai history museum"}
-        ]
-      }
-    ]
-  },
-  {
-    city: "里加 / Riga",
-    days: [
-      {
-        day: "Day 4",
-        title: "里加市區 Day 1",
-        places: [
-          {name_cn:"【城市移動】維爾紐斯→里加 約4-5小時",name_en:"[Travel] Vilnius → Riga (~4-5h)",desc_cn:"",desc_en:""},
-          {name_cn:"自由紀念碑",name_en:"Freedom Monument",desc_cn:"拉脫維亞獨立象徵",desc_en:"Symbol of Latvian independence"},
-          {name_cn:"萊瑪時鐘",name_en:"Laima Clock",desc_cn:"著名地標時鐘",desc_en:"Famous landmark clock"},
-          {name_cn:"拉脫維亞國家歌劇院",name_en:"Latvian National Opera",desc_cn:"歌劇院",desc_en:"Opera house"},
-          {name_cn:"聖彼得教堂",name_en:"St. Peter's Church",desc_cn:"古老教堂",desc_en:"Historic church"},
-          {name_cn:"市政廳廣場",name_en:"Town Hall Square",desc_cn:"市中心廣場",desc_en:"Central square"},
-          {name_cn:"黑頭宮",name_en:"House of the Blackheads",desc_cn:"中世紀建築",desc_en:"Medieval building"},
-          {name_cn:"羅蘭雕像",name_en:"Roland Statue",desc_cn:"象徵司法與權力",desc_en:"Symbol of justice and power"},
-          {name_cn:"槍手廣場",name_en:"Gunpowder Square",desc_cn:"歷史地點",desc_en:"Historic site"}
-        ]
-      },
-      {
-        day: "Day 5",
-        title: "里加市區 Day 2",
-        places: [
-          {name_cn:"圓頂廣場",name_en:"Dome Square",desc_cn:"歷史廣場",desc_en:"Historic square"},
-          {name_cn:"里加主教座堂",name_en:"Riga Cathedral",desc_cn:"大型教堂",desc_en:"Large cathedral"},
-          {name_cn:"里加城堡",name_en:"Riga Castle",desc_cn:"城堡建築",desc_en:"Castle building"},
-          {name_cn:"聖雅各主教座堂",name_en:"St. Jacob's Cathedral",desc_cn:"重要教堂",desc_en:"Important church"},
-          {name_cn:"拉脫維亞國會",name_en:"Latvian Parliament",desc_cn:"國會建築",desc_en:"Parliament building"},
-          {name_cn:"里加三兄弟",name_en:"Three Brothers",desc_cn:"歷史建築群",desc_en:"Historic buildings"},
-          {name_cn:"瑞典門",name_en:"Swedish Gate",desc_cn:"古城門",desc_en:"Old city gate"},
-          {name_cn:"里加城牆",name_en:"Riga City Wall",desc_cn:"古城牆遺址",desc_en:"City wall ruins"},
-          {name_cn:"雅各布營房",name_en:"Jacob Barracks",desc_cn:"歷史建築",desc_en:"Historic barracks"},
-          {name_cn:"里加火藥塔",name_en:"Powder Tower",desc_cn:"古老炮塔",desc_en:"Old tower"},
-          {name_cn:"里維廣場",name_en:"Livu Square",desc_cn:"熱鬧廣場",desc_en:"Lively square"},
-          {name_cn:"里加貓之屋",name_en:"Cat House",desc_cn:"奇特建築",desc_en:"Unique building"},
-          {name_cn:"大小基爾特之屋",name_en:"Great and Small Guild Halls",desc_cn:"古老公會建築",desc_en:"Old guild halls"},
-          {name_cn:"聖誕主教座堂",name_en:"St. Gertrude's Cathedral",desc_cn:"教堂建築",desc_en:"Church building"},
-          {name_cn:"新藝術建築群",name_en:"Art Nouveau District",desc_cn:"著名建築群",desc_en:"Famous architecture district"}
-        ]
-      }
-    ]
-  },
-  {
-    city: "塔林 / Tallinn",
-    days: [
-      {
-        day: "Day 6",
-        title: "塔林市區 下城區",
-        places: [
-          {name_cn:"維魯門",name_en:"Viru Gate",desc_cn:"中世紀城門",desc_en:"Medieval gate"},
-          {name_cn:"市政廳",name_en:"Town Hall",desc_cn:"歷史建築",desc_en:"Historic building"},
-          {name_cn:"聖尼古拉教堂",name_en:"St. Nicholas Church",desc_cn:"博物館與教堂",desc_en:"Museum and church"},
-          {name_cn:"市政廳藥局",name_en:"Town Hall Pharmacy",desc_cn:"歷史藥局",desc_en:"Historic pharmacy"},
-          {name_cn:"聖靈教堂",name_en:"Church of the Holy Spirit",desc_cn:"教堂",desc_en:"Church"},
-          {name_cn:"大基爾特之屋",name_en:"Great Guild Hall",desc_cn:"中世紀會館",desc_en:"Medieval guild hall"},
-          {name_cn:"黑人頭兄弟會",name_en:"House of the Blackheads",desc_cn:"歷史建築",desc_en:"Historic building"},
-          {name_cn:"聖奧拉夫教堂",name_en:"St. Olaf's Church",desc_cn:"古老教堂",desc_en:"Ancient church"},
-          {name_cn:"三姊妹",name_en:"Three Sisters",desc_cn:"中世紀住宅",desc_en:"Medieval houses"},
-          {name_cn:"大海岸城門",name_en:"Great Coastal Gate",desc_cn:"古城門",desc_en:"Old coastal gate"}
-        ]
-      },
-      {
-        day: "Day 7",
-        title: "塔林市區 上城區",
-        places: [
-          {name_cn:"自由廣場",name_en:"Freedom Square",desc_cn:"市中心廣場",desc_en:"City center square"},
-          {name_cn:"聖約翰教堂",name_en:"St. John's Church",desc_cn:"教堂",desc_en:"Church"},
-          {name_cn:"防禦工事博物館",name_en:"Museum of Defence",desc_cn:"博物館",desc_en:"Museum"},
-          {name_cn:"座堂山城堡",name_en:"Toompea Castle",desc_cn:"古堡",desc_en:"Ancient castle"},
-          {name_cn:"亞歷山大涅夫斯基主教座堂",name_en:"Alexander Nevsky Cathedral",desc_cn:"東正教大教堂",desc_en:"Orthodox cathedral"},
-          {name_cn:"塔林聖母主教座堂",name_en:"St. Mary's Cathedral",desc_cn:"教堂",desc_en:"Cathedral"},
-          {name_cn:"口圖觀景台",name_en:"Kohtuotsa Viewing Platform",desc_cn:"觀景台",desc_en:"Viewing platform"},
-          {name_cn:"帕特苦莉觀景台",name_en:"Patkuli Viewing Platform",desc_cn:"觀景台",desc_en:"Viewing platform"},
-          {name_cn:"telliskivi creative city",name_en:"Telliskivi Creative City",desc_cn:"創意園區",desc_en:"Creative hub"},
-          {name_cn:"戶外博物館",name_en:"Open Air Museum",desc_cn:"露天博物館",desc_en:"Open air museum"},
-          {name_cn:"愛沙尼亞藝術博物館",name_en:"Estonian Art Museum",desc_cn:"藝術博物館",desc_en:"Art museum"},
-          {name_cn:"卡利柯治皇宮",name_en:"Kadriorg Palace",desc_cn:"巴洛克風宮殿",desc_en:"Baroque palace"}
-        ]
-      },
-      {
-        day: "Day 8",
-        title: "塔林市區 自由補充行程",
-        places: [
-          {name_cn:"Kalamaja 港區",name_en:"Kalamaja",desc_cn:"文青區",desc_en:"Hipster district"},
-          {name_cn:"海洋博物館",name_en:"Seaplane Harbour Museum",desc_cn:"海事博物館",desc_en:"Maritime museum"}
-        ]
-      }
-    ]
-  },
-  {
-    city: "赫爾辛基 / Helsinki",
-    days: [
-      {
-        day: "Day 9",
-        title: "赫爾辛基市區 Day 1",
-        places: [
-          {name_cn:"【城市移動】塔林→赫爾辛基 渡輪約2小時",name_en:"[Travel] Tallinn → Helsinki (Ferry ~2h)",desc_cn:"",desc_en:""},
-          {name_cn:"赫爾辛基中央車站",name_en:"Helsinki Central Station",desc_cn:"交通樞紐",desc_en:"Transport hub"},
-          {name_cn:"阿黛濃美術館",name_en:"Ateneum Art Museum",desc_cn:"藝術博物館",desc_en:"Art museum"},
-          {name_cn:"參議院廣場",name_en:"Senate Square",desc_cn:"市中心廣場",desc_en:"City center square"},
-          {name_cn:"主教座堂",name_en:"Helsinki Cathedral",desc_cn:"新古典主義教堂",desc_en:"Neoclassical church"},
-          {name_cn:"烏斯佩斯基大教堂",name_en:"Uspenski Cathedral",desc_cn:"東正教大教堂",desc_en:"Orthodox cathedral"}
-        ]
-      },
-      {
-        day: "Day 10",
-        title: "赫爾辛基市區 Day 2",
-        places: [
-          {name_cn:"集市廣場",name_en:"Market Square",desc_cn:"熱鬧市場",desc_en:"Busy market"},
-          {name_cn:"芬蘭堡",name_en:"Suomenlinna Fortress",desc_cn:"海上堡壘",desc_en:"Sea fortress"},
-          {name_cn:"卡姆皮教堂",name_en:"Kamppi Chapel",desc_cn:"寧靜教堂",desc_en:"Quiet chapel"},
-          {name_cn:"赫爾辛基設計區",name_en:"Design District Helsinki",desc_cn:"設計商店區",desc_en:"Design shops area"},
-          {name_cn:"西貝流士公園",name_en:"Sibelius Park",desc_cn:"紀念公園",desc_en:"Memorial park"},
-          {name_cn:"西貝流士紀念碑",name_en:"Sibelius Monument",desc_cn:"音樂家紀念碑",desc_en:"Musician monument"}
-        ]
-      },
-      {
-        day: "Day 11",
-        title: "赫爾辛基市區 Day 3",
-        places: [
-          {name_cn:"赫爾辛基動物園",name_en:"Helsinki Zoo",desc_cn:"動物園",desc_en:"Zoo"},
-          {name_cn:"卡雅尼市場",name_en:"Kauppatori Market",desc_cn:"市場",desc_en:"Market"},
-          {name_cn:"芬蘭國家博物館",name_en:"National Museum of Finland",desc_cn:"博物館",desc_en:"Museum"}
-        ]
-      },
-      {
-        day: "Day 12",
-        title: "赫爾辛基市區 Day 4",
-        places: [
-          {name_cn:"新教堂",name_en:"New Church",desc_cn:"教堂",desc_en:"Church"},
-          {name_cn:"赫爾辛基歌劇院",name_en:"Helsinki Opera House",desc_cn:"歌劇院",desc_en:"Opera house"},
-          {name_cn:"國會大廈",name_en:"Parliament House",desc_cn:"國會建築",desc_en:"Parliament building"}
-        ]
-      }
-    ]
-  }
-];
-
-// 預設地圖中心與縮放
-const defaultCenter = [58.6, 24.8];
-const defaultZoom = 6;
-
-const map = L.map('map').setView(defaultCenter, defaultZoom);
-
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution:
-    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-}).addTo(map);
-
-const sidebar = document.getElementById('sidebar');
-const toggleSidebarBtn = document.getElementById('toggleSidebarBtn');
-
-// 建立行程樹狀目錄
-function createItineraryMenu() {
-  const ul = document.createElement('ul');
-  ul.classList.add('tree');
-
-  itinerary.forEach((cityData, cityIndex) => {
-    const cityLi = document.createElement('li');
-    cityLi.classList.add('city');
-
-    const cityBtn = document.createElement('button');
-    cityBtn.classList.add('toggle');
-    cityBtn.textContent = cityData.city;
-    cityBtn.setAttribute('aria-expanded', 'false');
-    cityBtn.setAttribute('aria-controls', `city-days-${cityIndex}`);
-    cityBtn.id = `city-btn-${cityIndex}`;
-
-    const daysUl = document.createElement('ul');
-    daysUl.id = `city-days-${cityIndex}`;
-    daysUl.style.display = 'none';
-
-    cityBtn.addEventListener('click', () => {
-      const expanded = cityBtn.getAttribute('aria-expanded') === 'true';
-      cityBtn.setAttribute('aria-expanded', String(!expanded));
-      if (daysUl.style.display === 'none') {
-        daysUl.style.display = 'block';
-        cityLi.classList.add('expanded');
-      } else {
-        daysUl.style.display = 'none';
-        cityLi.classList.remove('expanded');
-      }
-    });
-
-    cityData.days.forEach((dayData, dayIndex) => {
-      const dayLi = document.createElement('li');
-
-      const dayBtn = document.createElement('button');
-      dayBtn.classList.add('toggle');
-      dayBtn.textContent = `${dayData.day} - ${dayData.title}`;
-      dayBtn.setAttribute('aria-expanded', 'false');
-      dayBtn.setAttribute('aria-controls', `day-places-${cityIndex}-${dayIndex}`);
-      dayBtn.id = `day-btn-${cityIndex}-${dayIndex}`;
-
-      const placesUl = document.createElement('ul');
-      placesUl.id = `day-places-${cityIndex}-${dayIndex}`;
-      placesUl.style.display = 'none';
-
-      dayBtn.addEventListener('click', () => {
-        const expanded = dayBtn.getAttribute('aria-expanded') === 'true';
-        dayBtn.setAttribute('aria-expanded', String(!expanded));
-        if (placesUl.style.display === 'none') {
-          placesUl.style.display = 'block';
-          dayLi.classList.add('expanded');
-        } else {
-          placesUl.style.display = 'none';
-          dayLi.classList.remove('expanded');
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>波羅的海三小國互動探索指南</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals -->
+    <!-- Application Structure Plan: 我設計了一個以標籤頁為基礎的儀表板結構，取代原始報告的線性閱讀方式。主要分為七個區塊：「總覽」、「每日行程」、「探索景點」、「美食」、「博物館與美術館」、「交通攻略」和「住宿與提示」。這種結構能讓使用者根據自身需求，快速跳轉至感興趣的內容。
+        - 「總覽」頁面結合了原有的國家概覽與新的旅程時間分配圓餅圖，提供宏觀的旅程概念。
+        - 「每日行程」提供詳細的 13 天行程，使用者可按國家切換並展開每日細節，避免資訊過載。
+        - 「探索景點」是核心互動區，使用者可透過國家篩選景點卡片，並點擊彈出式視窗查看詳細資訊，景點分佈示意圖改為三個國家各自獨立的區域圖，提供更清晰的地理概念。
+        - 「美食」分頁整合了各國特色料理與餐廳、咖啡館推薦，提供篩選和詳細資訊查看功能。新增了由 Gemini API 驅動的「獲取更多資訊」功能，讓使用者可以深入了解特定菜餚。
+        - 「博物館與美術館」分頁專門介紹各國的文化藝術場所，同樣提供篩選和詳細資訊查看功能。
+        - 「交通攻略」整合了城際交通列表、原有交通方式解析與首都間巴士交通時間圖表。
+        - 「住宿與提示」則將原有住宿資訊與實用小技巧重組為結構化的列表，使其更易於消化和比較。
+        這個設計旨在將被動的閱讀轉化為主動的探索，提升實用性和使用者體驗。 -->
+    <!-- Visualization & Content Choices: 
+        - 總覽 (比較/通知): 報告未提供數據，我補充了國家面積數據，使用 Chart.js 長條圖進行視覺化比較。新增旅程時間分配圓餅圖 (Chart.js)，提供旅程節奏的快速視覺化摘要 -> 目標是讓使用者快速建立三小國規模和旅程分配的基本認知。
+        - 每日行程 (組織/通知): 使用標籤頁切換國家，每個國家內部使用手風琴式列表展示每日行程 -> 目標是管理複雜性並允許逐步揭示資訊，讓使用者能專注於特定日期的規劃。
+        - 景點 (組織/通知): 將每個景點資訊放入卡片和彈出式視窗中 -> 目標是將大量文字內容模組化，使用者可透過點擊按鈕進行篩選和深入了解，互動性強，避免一次性呈現所有文字造成的閱讀疲勞。使用 HTML/CSS 模擬景點地圖，並將其分為三個獨立區域，提供景點的相對位置概念，點擊標記可查看詳情。
+        - 美食 (組織/通知): 新增美食分頁，使用卡片形式展示各國特色料理、餐廳和咖啡館，並提供篩選功能和彈出式視窗查看詳情。新增由 Gemini API 驅動的「獲取更多資訊」按鈕，提供菜餚的額外背景資訊 -> 目標是讓使用者直觀了解各國美食，並可按國家篩選，同時提供深度探索的機會。
+        - 博物館與美術館 (組織/通知): 新增博物館與美術館分頁，使用卡片形式展示各國文化藝術場所，並提供篩選功能和彈出式視窗查看詳情 -> 目標是讓使用者探索各國豐富的文化藝術。
+        - 交通 (比較/通知): 使用 Chart.js 長條圖比較首都間的巴士交通時間。新增城際交通列表，提供主要交通路線和預訂連結 -> 目標是將關鍵的旅行時間數據視覺化，並提供實用的交通規劃資訊。
+        - 住宿/提示 (通知): 使用結構化的卡片和列表 -> 目標是清晰地呈現推薦資訊和省錢訣竅。
+        所有視覺化元素均使用 Chart.js (Canvas) 或 HTML/CSS 實現。 -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #FDFBF8; /* Warm neutral background */
+            color: #44403c; /* Darker text for readability */
         }
-      });
+        .nav-btn {
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            white-space: nowrap; /* Prevent wrapping for nav buttons */
+        }
+        .nav-btn.active {
+            border-bottom-color: #C0A080; /* Subtle accent */
+            color: #333;
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .modal-backdrop {
+            background-color: rgba(0,0,0,0.6);
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .attraction-country-map-container {
+            position: relative;
+            width: 100%;
+            height: 250px; /* Adjusted height for individual maps */
+            background-color: #E0F2F7; /* Light blue background for map */
+            border-radius: 1rem;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06); /* Inner shadow */
+            overflow: hidden; /* Ensure markers stay within bounds */
+        }
+        .map-marker {
+            position: absolute;
+            width: 12px; /* Smaller dot */
+            height: 12px; /* Smaller dot */
+            border-radius: 50%;
+            background-color: #EF4444; /* Red dot */
+            border: 2px solid white;
+            cursor: pointer;
+            transform: translate(-50%, -50%); /* Center the marker on its coordinates */
+            transition: transform 0.2s ease-in-out, background-color 0.2s ease-in-out;
+            z-index: 10;
+        }
+        .map-marker:hover {
+            transform: translate(-50%, -50%) scale(1.5); /* Larger on hover */
+            background-color: #DC2626;
+        }
+        .country-area {
+            position: absolute;
+            border-radius: 0.5rem;
+            opacity: 0.6;
+            z-index: 5;
+            font-weight: bold;
+            color: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+        .country-estonia { background-color: #A7F3D0; } /* Tailwind teal-200 */
+        .country-latvia { background-color: #FDBA74; } /* Tailwind orange-200 */
+        .country-lithuania { background-color: #BBF7D0; } /* Tailwind green-200 */
 
-      dayData.places.forEach(place => {
-        const placeLi = document.createElement('li');
-        placeLi.classList.add('place');
+        /* Specific positioning for conceptual country areas (if still used in overview) */
+        .area-estonia { top: 5%; left: 60%; width: 35%; height: 30%; }
+        .area-latvia { top: 35%; left: 40%; width: 45%; height: 35%; }
+        .area-lithuania { top: 60%; left: 10%; width: 50%; height: 35%; }
 
-        const placeBtn = document.createElement('button');
-        placeBtn.textContent = place.name_cn;
-        placeBtn.title = place.desc_cn + (place.desc_en ? ' / ' + place.desc_en : '');
-        placeBtn.classList.add('place-name');
-        placeBtn.type = 'button';
+        /* Styles for the new itinerary and guide sections */
+        .active-tab {
+            background-color: #0d9488;
+            color: #ffffff;
+            border-color: #0d9488;
+        }
+        .inactive-tab {
+            background-color: #ffffff;
+            color: #3f3f46;
+            border-color: #d4d4d8;
+        }
+        .active-filter {
+            background-color: #14b8a6;
+            color: #ffffff;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .inactive-filter {
+            background-color: #f4f4f5;
+            color: #52525b;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .accordion-content.open {
+            max-height: 1000px; /* Sufficiently large to show content */
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+        }
+        .nav-link:hover {
+            color: #0d9488;
+            border-bottom-color: #0d9488;
+        }
+        .loading-spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-left-color: #333;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-left: 8px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="text-gray-800">
 
-        placeBtn.addEventListener('click', () => {
-          openPlaceInGoogleMap(place.name_cn, place.name_en);
+    <div id="app" class="container mx-auto p-4 md:p-8 max-w-7xl">
+        
+        <header class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800 mb-2">波羅的海三小國</h1>
+            <p class="text-xl text-gray-600">互動探索指南</p>
+        </header>
+
+        <nav class="flex justify-center border-b border-gray-200 mb-8 overflow-x-auto pb-2">
+            <button data-target="overview" class="nav-btn p-4 text-lg font-medium text-gray-500 active">總覽</button>
+            <button data-target="daily-plan" class="nav-btn p-4 text-lg font-medium text-gray-500">每日行程</button>
+            <button data-target="attractions" class="nav-btn p-4 text-lg font-medium text-gray-500">探索景點</button>
+            <button data-target="cuisine" class="nav-btn p-4 text-lg font-medium text-gray-500">美食</button>
+            <button data-target="museums" class="nav-btn p-4 text-lg font-medium text-gray-500">博物館與美術館</button>
+            <button data-target="transport" class="nav-btn p-4 text-lg font-medium text-gray-500">交通攻略</button>
+            <button data-target="info" class="nav-btn p-4 text-lg font-medium text-gray-500">住宿與提示</button>
+        </nav>
+
+        <main>
+            <section id="overview" class="content-section active">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold mb-2">概覽與比較</h2>
+                    <p class="text-gray-600 max-w-3xl mx-auto">歡迎來到波羅的海互動指南！本區塊提供三國的地理位置與基本數據比較，讓您對這片迷人的土地有初步的認識。您可以點擊下方的地圖區塊來查看各國首都。</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8 items-center">
+                    <div class="bg-white p-6 rounded-xl shadow-md">
+                        <h3 class="text-xl font-bold text-center mb-4">三國地理位置</h3>
+                        <div id="map-container" class="relative w-full aspect-square max-w-md mx-auto flex flex-col items-center justify-center space-y-2">
+                            <div data-country="estonia" class="map-country w-40 h-24 bg-teal-200 rounded-lg flex items-center justify-center text-teal-800 font-bold text-lg cursor-pointer transition-transform hover:scale-105">愛沙尼亞</div>
+                            <div data-country="latvia" class="map-country w-44 h-28 bg-orange-200 rounded-lg flex items-center justify-center text-orange-800 font-bold text-lg cursor-pointer transition-transform hover:scale-105">拉脫維亞</div>
+                            <div data-country="lithuania" class="map-country w-48 h-32 bg-green-200 rounded-lg flex items-center justify-center text-green-800 font-bold text-lg cursor-pointer transition-transform hover:scale-105">立陶宛</div>
+                        </div>
+                        <p id="map-info" class="text-center mt-4 text-gray-700 font-semibold h-6">點擊國家以查看首都</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-md">
+                        <h3 class="text-xl font-bold text-center mb-4">國土面積比較 (平方公里)</h3>
+                        <div class="chart-container">
+                            <canvas id="country-size-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-xl shadow-lg p-6 max-w-4xl mx-auto mt-8">
+                    <h3 class="text-xl font-semibold text-stone-700 mb-4 text-center">旅程時間分配</h3>
+                    <p class="text-stone-500 mb-6 text-center">這趟旅程將均衡地分配在三個國家，讓您有充足的時間感受每個地方的獨特魅力。點擊圖表區塊可以與之互動。</p>
+                    <div class="chart-container !max-w-[320px] !h-auto">
+                        <canvas id="daysPerCountryChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <section id="daily-plan" class="content-section">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-teal-800">每日行程詳情</h2>
+                    <p class="mt-4 max-w-2xl mx-auto text-lg text-stone-600">請先選擇國家，再點擊各天數標題來展開或收合當日的詳細活動內容。</p>
+                </div>
+                
+                <div class="flex justify-center space-x-2 md:space-x-4 mb-8" id="daily-plan-country-tabs">
+                    <button data-country="estonia" class="country-tab active-tab text-sm md:text-base font-semibold py-2 px-4 rounded-full border-2 transition-all duration-300">🇪🇪 愛沙尼亞</button>
+                    <button data-country="latvia" class="country-tab inactive-tab text-sm md:text-base font-semibold py-2 px-4 rounded-full border-2 transition-all duration-300">🇱🇻 拉脫維亞</button>
+                    <button data-country="lithuania" class="country-tab inactive-tab text-sm md:text-base font-semibold py-2 px-4 rounded-full border-2 transition-all duration-300">🇱🇹 立陶宛</button>
+                </div>
+
+                <div id="itinerary-content" class="max-w-4xl mx-auto">
+                </div>
+            </section>
+
+            <section id="attractions" class="content-section">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold mb-2">探索熱門景點</h2>
+                    <p class="text-gray-600 max-w-3xl mx-auto">此處匯集了三小國最不容錯過的景點。您可以點擊下方的地圖標記來查看景點詳情，或透過按鈕篩選特定國家的景點卡片。</p>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-4 rounded-xl shadow-md">
+                        <h3 class="text-xl font-bold text-center mb-4">愛沙尼亞景點</h3>
+                        <div id="estonia-attraction-map-container" class="attraction-country-map-container bg-teal-50"></div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-md">
+                        <h3 class="text-xl font-bold text-center mb-4">拉脫維亞景點</h3>
+                        <div id="latvia-attraction-map-container" class="attraction-country-map-container bg-orange-50"></div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl shadow-md">
+                        <h3 class="text-xl font-bold text-center mb-4">立陶宛景點</h3>
+                        <div id="lithuania-attraction-map-container" class="attraction-country-map-container bg-green-50"></div>
+                    </div>
+                </div>
+
+                <div id="attractions-filter-container" class="mt-6 flex justify-center space-x-2 mb-8">
+                    <button class="attractions-filter-btn bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-full" data-filter="all">全部</button>
+                    <button class="attractions-filter-btn bg-teal-100 hover:bg-teal-200 text-teal-800 font-bold py-2 px-4 rounded-full" data-filter="estonia">愛沙尼亞</button>
+                    <button class="attractions-filter-btn bg-orange-100 hover:bg-orange-200 text-orange-800 font-bold py-2 px-4 rounded-full" data-filter="latvia">拉脫維亞</button>
+                    <button class="attractions-filter-btn bg-green-100 hover:bg-green-200 text-green-800 font-bold py-2 px-4 rounded-full" data-filter="lithuania">立陶宛</button>
+                </div>
+                <div id="attractions-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                </div>
+            </section>
+
+            <section id="cuisine" class="content-section">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold mb-2">品味當地美食</h2>
+                    <p class="text-gray-600 max-w-3xl mx-auto">波羅的海三小國的料理融合了北歐與東歐的風味，獨具特色。在此探索各國的招牌菜餚、餐廳與咖啡館，點擊卡片了解更多，讓您的味蕾也踏上旅程！</p>
+                    <div id="cuisine-filter-container" class="mt-6 flex justify-center space-x-2">
+                        <button class="cuisine-filter-btn bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-full active-filter" data-filter="all">全部</button>
+                        <button class="cuisine-filter-btn bg-teal-100 hover:bg-teal-200 text-teal-800 font-bold py-2 px-4 rounded-full inactive-filter" data-filter="estonia">愛沙尼亞</button>
+                        <button class="cuisine-filter-btn bg-orange-100 hover:bg-orange-200 text-orange-800 font-bold py-2 px-4 rounded-full inactive-filter" data-filter="latvia">拉脫維亞</button>
+                        <button class="cuisine-filter-btn bg-green-100 hover:bg-green-200 text-green-800 font-bold py-2 px-4 rounded-full inactive-filter" data-filter="lithuania">立陶宛</button>
+                        <button class="cuisine-filter-btn bg-blue-100 hover:bg-blue-200 text-blue-800 font-bold py-2 px-4 rounded-full inactive-filter" data-filter="restaurant">餐廳</button>
+                        <button class="cuisine-filter-btn bg-purple-100 hover:bg-purple-200 text-purple-800 font-bold py-2 px-4 rounded-full inactive-filter" data-filter="coffee">咖啡館</button>
+                        <button class="cuisine-filter-btn bg-pink-100 hover:bg-pink-200 text-pink-800 font-bold py-2 px-4 rounded-full inactive-filter" data-filter="traditional">傳統菜餚</button>
+                    </div>
+                </div>
+                <div id="cuisine-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                </div>
+            </section>
+
+            <section id="museums" class="content-section">
+                <div class="text-center mb-8">
+                    <h2 class="text-3xl font-bold mb-2">探索博物館與美術館</h2>
+                    <p class="text-gray-600 max-w-3xl mx-auto">波羅的海三小國擁有豐富的歷史和藝術寶藏。本區塊將帶您走進各國的博物館和美術館，感受其獨特的文化氛蘊。您可以透過下方的按鈕篩選特定國家的展館。</p>
+                    <div id="museums-filter-container" class="mt-6 flex justify-center space-x-2">
+                        <button class="museums-filter-btn bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-full" data-filter="all">全部</button>
+                        <button class="museums-filter-btn bg-teal-100 hover:bg-teal-200 text-teal-800 font-bold py-2 px-4 rounded-full" data-filter="estonia">愛沙尼亞</button>
+                        <button class="museums-filter-btn bg-orange-100 hover:bg-orange-200 text-orange-800 font-bold py-2 px-4 rounded-full" data-filter="latvia">拉脫維亞</button>
+                        <button class="museums-filter-btn bg-green-100 hover:bg-green-200 text-green-800 font-bold py-2 px-4 rounded-full" data-filter="lithuania">立陶宛</button>
+                    </div>
+                </div>
+                <div id="museums-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                </div>
+            </section>
+
+            <section id="transport" class="content-section">
+                 <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold mb-2">交通完全攻略</h2>
+                    <p class="text-gray-600 max-w-3xl mx-auto">規劃行程，交通先行。本區塊為您詳細解析波羅的海三小國的國際與國內交通方式，並透過圖表比較主要城市間的交通時間，助您輕鬆安排順暢的旅程。</p>
+                </div>
+                <div class="grid lg:grid-cols-5 gap-8">
+                    <div class="lg:col-span-3 bg-white p-6 rounded-xl shadow-md">
+                        <h3 class="text-2xl font-bold mb-4">城際交通</h3>
+                        <ul id="intercity-transport-list" class="space-y-4"></ul>
+                        <h3 class="text-2xl font-bold mt-8 mb-4">城市內部交通</h3>
+                        <div id="local-transport-accordion"></div>
+                    </div>
+                    <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-md">
+                        <h3 class="text-xl font-bold text-center mb-4">首都間巴士交通時間 (小時)</h3>
+                        <div class="chart-container h-64 md:h-80">
+                            <canvas id="transport-time-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="info" class="content-section">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold mb-2">住宿推薦與省錢提示</h2>
+                    <p class="text-gray-600 max-w-3xl mx-auto">一個舒適的落腳點與聰明的旅行訣竅能讓旅程更加分。這裡整理了各國的住宿建議和實用的省錢小技巧，讓您的旅途既舒適又經濟。</p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="bg-white p-6 rounded-xl shadow-md">
+                        <h3 class="text-2xl font-bold mb-4">住宿推薦</h3>
+                        <div id="accommodation-list" class="space-y-4"></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-xl shadow-md">
+                        <h3 class="text-2xl font-bold mb-4">省錢小訣竅</h3>
+                        <ul id="tips-list" class="space-y-3 list-disc list-inside text-gray-700"></ul>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="modal" class="fixed inset-0 z-50 items-center justify-center hidden modal-backdrop">
+        <div class="bg-white rounded-lg shadow-2xl w-11/12 md:max-w-2xl max-h-[80vh] overflow-y-auto">
+            <div class="sticky top-0 bg-white p-4 border-b flex justify-between items-center">
+                <h3 id="modal-title" class="text-2xl font-bold"></h3>
+                <button id="modal-close" class="text-gray-500 hover:text-gray-800 text-3xl">&times;</button>
+            </div>
+            <div id="modal-body" class="p-6">
+                <!-- Content will be injected here -->
+            </div>
+            <div class="p-4 border-t flex justify-center">
+                <button id="gemini-suggest-btn" class="bg-blue-600 text-white font-bold py-2 px-4 rounded-full hover:bg-blue-700 transition-colors duration-200 flex items-center">
+                    ✨ 獲取更多資訊
+                    <span id="gemini-loading-spinner" class="loading-spinner hidden"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const mainData = {
+            attractions: [
+                { country: 'estonia', title: '塔林舊城區', content: '被聯合國教科文組織列為世界文化遺產，保存完好的中世紀古城，有著紅色的屋頂、鵝卵石街道和古老的城牆。必訪景點包括市政廳廣場、亞歷山大涅夫斯基主教座堂、聖奧拉夫教堂（可登頂俯瞰全城）。', mapPos: { top: '20%', left: '70%' } },
+                { country: 'estonia', title: '卡德羅格宮', content: '彼得大帝為其妻子凱瑟琳一世建造的巴洛克式宮殿，周圍有美麗的花園。', mapPos: { top: '30%', left: '60%' } },
+                { country: 'estonia', title: '水上飛機港口博物館', content: '位於海邊的現代化博物館，展示了愛沙尼亞的海洋歷史和航空器。', mapPos: { top: '15%', left: '50%' } },
+                { country: 'estonia', title: '愛沙尼亞戶外博物館', content: '展示了愛沙尼亞鄉村生活的歷史，有各種傳統建築和農舍。', mapPos: { top: '40%', left: '80%' } },
+                { country: 'estonia', title: '塔爾圖', content: '愛沙尼亞的第二大城市，以其大學城氛圍和歷史建築聞名。', mapPos: { top: '60%', left: '75%' } },
+                { country: 'estonia', title: '佩普西湖', content: '歐洲第四大湖，湖畔有獨特的「老信徒」村落。', mapPos: { top: '70%', left: '85%' } },
+                { country: 'estonia', title: '拉赫馬國家公園', content: '擁有森林、沼澤、海岸線和莊園的自然公園。', mapPos: { top: '10%', left: '80%' } },
+                { country: 'latvia', title: '里加舊城區', content: '同樣是世界文化遺產，以其豐富的新藝術建築風格而聞名。必訪景點包括里加大教堂、聖彼得教堂（可登頂）、黑人頭之屋、中央市場（由齊柏林飛艇機庫改建）。', mapPos: { top: '40%', left: '50%' } },
+                { country: 'latvia', title: '新藝術建築區', content: '里加擁有世界上最集中的新藝術建築群，漫步其中感受獨特風格。', mapPos: { top: '50%', left: '45%' } },
+                { country: 'latvia', title: '高加國家公園', content: '被譽為「拉脫維亞的瑞士」，擁有壯麗的風景、城堡和洞穴，如圖雷達城堡 (Turaida Castle) 和西古爾達 (Sigulda)。', mapPos: { top: '25%', left: '65%' } },
+                { country: 'latvia', title: '尤爾馬拉', content: '波羅的海沿岸著名的海濱度假勝地，有美麗的沙灘和木製別墅。', mapPos: { top: '35%', left: '30%' } },
+                { country: 'latvia', title: '隆黛爾宮', content: '位於里加南部，是拉脫維亞最宏偉的巴洛克式宮殿之一，被稱為「波羅的海的凡爾賽宮」。', mapPos: { top: '60%', left: '55%' } },
+                { country: 'latvia', title: '凱梅里國家公園', content: '以其獨特的沼澤地貌和硫磺溫泉而聞名。', mapPos: { top: '55%', left: '25%' } },
+                { country: 'lithuania', title: '維爾紐斯舊城區', content: '歐洲最大的舊城區之一，也是世界文化遺產。必訪景點包括維爾紐斯大教堂、聖安娜教堂、黎明門、格迪米納斯塔樓。', mapPos: { top: '60%', left: '70%' } },
+                { country: 'lithuania', title: '共和國 (Užupis)', content: '維爾紐斯舊城區內的一個藝術家自治區，有自己的憲法和國旗，充滿波西米亞風情。', mapPos: { top: '55%', left: '65%' } },
+                { country: 'lithuania', title: '特拉凱水上城堡', content: '位於維爾紐斯附近，坐落在湖中的童話般城堡，是立陶宛的標誌性景點。', mapPos: { top: '70%', left: '60%' } },
+                { country: 'lithuania', title: '十字架山', content: '一個充滿信仰力量的地方，成千上萬的十字架堆積成山。', mapPos: { top: '30%', left: '20%' } },
+                { country: 'lithuania', title: '考納斯', content: '立陶宛的第二大城市，擁有美麗的舊城區和城堡。', mapPos: { top: '45%', left: '40%' } },
+                { country: 'lithuania', title: '庫爾斯沙嘴', content: '被聯合國教科文組織列為世界文化遺產，一個狹長的沙洲，擁有壯觀的沙丘和松樹林，部分位於立陶宛，部分位於俄羅斯。', mapPos: { top: '20%', left: '10%' } }
+            ],
+            cuisine: [ // Combined traditional cuisine with new restaurant/cafe recommendations
+                { country: 'estonia', type: 'traditional', name: '血布丁 (Verivorst)', description: '愛沙尼亞的傳統聖誕食物，由豬血、大麥和香料製成，通常與越橘果醬一起食用。' },
+                { country: 'estonia', type: 'traditional', name: '酸橙 (Kiluvõileib)', description: '波羅的海矮鯡魚三明治，是愛沙尼亞的經典開胃菜，通常搭配黑麵包和雞蛋。' },
+                { country: 'estonia', type: 'traditional', name: '黑麵包 (Rukkileib)', description: '愛沙尼亞飲食的基石，一種濃郁、略帶酸味的裸麥麵包，通常搭配黃油或奶酪。' },
+                { country: 'estonia', type: 'restaurant', name: 'Rataskaevu 16', description: '老城內口碑極佳，氣氛溫暖，推薦烤鴨腿與牛排。' },
+                { country: 'estonia', type: 'restaurant', name: 'III Draakon', description: '市政廳下的中世紀風格餐廳，體驗鹿肉餡餅與熱湯。' },
+                { country: 'estonia', type: 'restaurant', name: 'F-Hoone', description: 'Telliskivi 創意區的工業風餐廳，提供創意料理與素食選擇。' },
+                { country: 'estonia', type: 'coffee', name: 'RØST Bakery', description: '塔林最受歡迎的肉桂捲，搭配精品手沖咖啡。' },
+                { country: 'estonia', type: 'coffee', name: 'Epic Coffee', description: '老城內的質感咖啡館，適合午後小憩。' },
+
+                { country: 'latvia', type: 'traditional', name: '黑麵包布丁 (Maizes zupa)', description: '一種獨特的甜點，由黑麵包、乾果、香料和鮮奶油製成。' },
+                { country: 'latvia', type: 'traditional', name: '灰豌豆配培根 (Pelēkie zirņi ar speķi)', description: '拉脫維亞的傳統主食，由灰豌豆和燻培根製成，通常在冬季食用。' },
+                { country: 'latvia', type: 'traditional', name: '里加黑藥酒 (Rīgas Melnais balzams)', description: '一種傳統的拉脫維亞草本利口酒，味道濃郁，常用於調酒或作為藥用。' },
+                { country: 'latvia', type: 'restaurant', name: 'Milda', description: '傳統拉脫維亞家常菜，推薦豬腳與馬鈴薯泥。' },
+                { country: 'latvia', type: 'restaurant', name: '3 Pavāru Restorāns', description: '『三個廚師』餐廳，提供開放式廚房的創意料理。' },
+                { country: 'latvia', type: 'restaurant', name: 'Rozengrāls', description: '氣氛滿點的中世紀主題餐廳，餐點美味。' },
+                { country: 'latvia', type: 'coffee', name: 'Miit Coffee', description: '手沖、拿鐵品質俱佳，並提供素食甜點。' },
+                { country: 'latvia', type: 'coffee', name: 'Rocket Bean Roastery', description: '咖啡愛好者必訪，拉脫維亞精品咖啡的代表。' },
+
+                { country: 'lithuania', type: 'traditional', name: '馬鈴薯香腸 (Vėdarai)', description: '一種由磨碎的馬鈴薯、培根和洋蔥製成的香腸，通常在烤箱中烘烤。' },
+                { country: 'lithuania', type: 'traditional', name: '甜菜根湯 (Šaltibarščiai)', description: '立陶宛的經典冷湯，由甜菜根、黃瓜、蒔蘿、雞蛋和克非爾（發酵乳）製成，顏色鮮豔，夏季食用。' },
+                { country: 'lithuania', type: 'traditional', name: '肉圓 (Cepelinai)', description: '立陶宛的國菜，形狀像齊柏林飛艇的馬鈴薯餃子，內餡通常是肉末或奶酪，搭配酸奶油和培根丁。' },
+                { country: 'lithuania', type: 'restaurant', name: 'Etno Dvaras', description: '老城廣場旁，品嚐立陶宛經典菜，如 cepelinai 土豆餃。' },
+                { country: 'lithuania', type: 'restaurant', name: 'Lokys', description: '老城內的野味餐廳，可嘗試熊肉、鹿肉等特殊料理。' },
+                { country: 'lithuania', type: 'restaurant', name: 'Džiaugsmas', description: '米其林推薦的立陶宛新派料理，建議預約。' },
+                { country: 'lithuania', type: 'coffee', name: 'Backstage Cafe', description: '咖啡品質極高，工業風環境深受文青喜愛。' },
+                { country: 'lithuania', type: 'coffee', name: 'StrangeLove Coffee', description: '擁有舒適的戶外座位，甜點也相當出色。' }
+            ],
+            museums: [
+                { country: 'estonia', name: '水上飛機港口博物館', description: '位於海邊的現代化博物館，展示了愛沙尼亞的海洋歷史和航空器。' },
+                { country: 'estonia', name: '愛沙尼亞戶外博物館', description: '展示了愛沙尼亞鄉村生活的歷史，有各種傳統建築和農舍。' },
+                { country: 'estonia', name: '愛沙尼亞藝術博物館 (Kumu Kunstimuuseum)', description: '愛沙尼亞最大的藝術博物館，展示從18世紀至今的愛沙尼亞藝術。' },
+                { country: 'latvia', name: '黑人頭之屋', description: '里加舊城區的標誌性建築，曾是未婚商人行會的聚會場所，現為博物館，展示其歷史和功能。' },
+                { country: 'latvia', name: '拉脫維亞國家藝術博物館', description: '拉脫維亞最重要的藝術博物館，收藏了拉脫維亞和波羅的海地區的藝術品。' },
+                { country: 'latvia', name: '里加歷史和航海博物館', description: '展示里加從建城至今的歷史和拉脫維亞的航海傳統。' },
+                { country: 'lithuania', name: '立陶宛國家博物館', description: '立陶宛最大、最古老的歷史博物館，收藏了大量立陶宛的歷史和文化遺產。' },
+                { country: 'lithuania', name: '格迪米納斯塔樓', description: '維爾紐斯的地標，曾是上城堡的一部分，現為博物館，可俯瞰城市全景。' },
+                { country: 'lithuania', name: '國家美術館', description: '立陶宛最重要的現代和當代藝術收藏館。' }
+            ],
+            itineraryDetails: { // New itinerary data
+                estonia: [
+                    { day: 1, title: "抵達塔林，漫步老城", content: "建議下午前抵達。入住老城飯店後，輕鬆散步，前往 Kohtuotsa 觀景台欣賞老城牆的夕陽美景。", location: "塔林" },
+                    { day: 2, title: "塔林老城深度探索", content: "深度漫步老城：參觀市政廳廣場、亞歷山大涅夫斯基大教堂、聖奧拉夫教堂與歐洲最古老的藥局之一。下午前往 Telliskivi 創意區，享受文青咖啡館與市集。", location: "塔林" },
+                    { day: 3, title: "Lahemaa 國家公園一日遊", content: "可選擇參加一日團或自行租車前往。體驗森林中的木棧道、壯麗的海岸線與歷史悠久的古莊園。", location: "塔林" },
+                    { day: 4, title: "告別塔林，前往里加", content: "上午在塔林自由散步或到港口走走。下午搭乘巴士前往拉脫維亞首都里加（車程約 4.5 小時）。", location: "里加" }
+                ],
+                latvia: [
+                    { day: 5, title: "里加老城探索", content: "探索里加老城：參觀著名的黑頭宮、宏偉的聖彼得教堂以及自由紀念碑。下午可至中央市場感受在地生活，並在河邊悠閒散步。", location: "里加" },
+                    { day: 6, title: "新藝術建築巡禮", content: "參觀里加著名的新藝術建築（Jugendstil）街區，欣賞獨特的建築風格。午後找間咖啡館稍作休息，或選擇參觀前 KGB 總部博物館或藝術博物館。", location: "里加" },
+                    { day: 7, title: "古爾迪加鄉村小鎮體驗", content: "搭乘巴士（約 2.5-3 小時）前往迷人的鄉村小鎮古爾迪加。漫步於古老的磚橋，欣賞歐洲最寬的瀑布 Venta Rapid，體驗寧靜的小鎮節奏。", location: "古爾迪加" },
+                    { day: 8, title: "返回里加，享受河邊夕陽", content: "在古爾迪加享受一個悠閒的上午。下午返回里加。傍晚時分，可以選擇一家道加瓦河畔的餐廳，享受美味的晚餐與夕陽景色。", location: "里加" }
+                ],
+                lithuania: [
+                    { day: 9, title: "抵達維爾紐斯", content: "搭乘巴士或火車前往立陶宛首都維爾紐斯（約 4 小時）。抵達後，在老城區散步，欣賞聖安娜教堂的哥德式建築，並探索獨特的天使與惡魔街區。", location: "維爾紐斯" },
+                    { day: 10, title: "探索藝術家共和國", content: "探索充滿波西米亞風情的 Uzupis 藝術家共和國。下午可選擇參觀立陶宛國家博物館（原蘇聯博物館）或現代美術館 MO Museum，並在老城的小巷中自由探索。", location: "維爾紐斯" },
+                    { day: 11, title: "特拉凱湖中城堡一日遊", content: "前往風景如畫的特拉凱。參觀建於湖心島上的特拉凱城堡，可以在湖上划船，或沿著湖邊步道悠閒散步，享受寧靜的湖光山色。", location: "維爾紐斯" },
+                    { day: 12, title: "前往庫爾濱沙嘴", content: "搭乘火車或巴士前往克萊佩達，再轉乘渡輪至庫爾濱沙嘴國家公園（尼達）。準備好迎接壯麗的波羅的海海岸風景。", location: "尼達" },
+                    { day: 13, title: "尼達沙丘與松林漫步", content: "在尼達的帕尼杜白沙丘上散步，欣賞沙丘與潟湖構成的獨特景觀。可以租一輛腳踏車，在松林間的自行車道上騎行。晚上返回維爾紐斯，或準備隔天從此地搭機離開。", location: "尼達 / 維爾紐斯" }
+                ]
+            },
+            intercityTransport: [ // New intercity transport data
+                { from: "塔林", to: "里加", method: "Lux Express 巴士", duration: "約 4.5 小時", link: "https://luxexpress.eu" },
+                { from: "里加", to: "維爾紐斯", method: "Lux Express 巴士", duration: "約 4 小時", link: "https://luxexpress.eu" },
+                { from: "里加", to: "古爾迪加", method: "Nordeka/Tukuma auto 巴士", duration: "約 3 小時", link: "https://www.autoosta.lv" },
+                { from: "維爾紐斯", to: "特拉凱", method: "火車或巴士", duration: "約 30-40 分鐘", link: "https://www.traukiniobilietas.lt" },
+                { from: "維爾紐斯", to: "克萊佩達", method: "火車或 Lux Express", duration: "約 4 小時", link: "https://luxexpress.eu" },
+                { from: "克萊佩達", to: "尼達", method: "渡輪 + 公車/小巴", duration: "不定", link: "https://www.keltas.lt" }
+            ],
+            localTransportInfo: { // Renamed from original 'transport'
+                international: {
+                    title: '🌍 國際交通',
+                    content: `
+                        <p class="mb-2"><strong>✈️ 飛機:</strong> 里加國際機場 (RIX) 是波羅的海地區最大的機場。塔林 (TLL) 和維爾紐斯 (VNO) 機場也有不少直飛航班。</p>
+                        <p class="mb-2"><strong>⛴️ 渡輪:</strong> 赫爾辛基 ↔ 塔林是熱門路線 (約2.5小時)。也有往返瑞典和德國的航線。</p>
+                        <p class="mb-2"><strong>🚌 巴士:</strong> 這是三小國之間最常見且方便的方式。推薦 Lux Express (豪華舒適), Ecolines, FlixBus。主要路線：塔林 ↔ 里加 (約4小時), 里加 ↔ 維爾紐斯 (約4小時)。</p>
+                        <p class="mb-2"><strong>🚂 火車:</strong> 2025年起跨國火車服務逐漸開通。目前已有連接波蘭至維爾紐斯的火車。</p>
+                    `
+                },
+                city: {
+                    title: '🏙️ 城市內部交通',
+                    content: `
+                        <p class="mb-2"><strong>🚶‍♂️ 步行:</strong> 舊城區範圍不大，步行是最好的遊覽方式。</p>
+                        <p class="mb-2"><strong>🚌 公共交通:</strong> 各國首都均有電車和巴士系統。可購買電子票或城市卡 (如 Tallinn Card) 以節省費用。</p>
+                        <p class="mb-2"><strong>🚕 叫車服務:</strong> Bolt App 在當地非常流行且方便。</p>
+                        <p class="mb-2"><strong>🚗 租車:</strong> 如果想深入探索郊區或國家公園，租車是個好選擇。</p>
+                    `
+                }
+            },
+            accommodation: [ // Combined original accommodation with new lodging recommendations
+                { title: '愛沙尼亞 - 塔林', content: '舊城區內外都有許多選擇，從提供歷史氛圍的精品酒店到現代化的連鎖酒店。' },
+                { title: '愛沙尼亞 - 塔林 (推薦)', content: 'Hotel Schlossle: 老城中心的精品酒店，古典氛圍與現代舒適結合。' },
+                { title: '愛沙尼亞 - 塔林 (推薦)', content: 'Hektor Container Hotel: 靠近創意區的貨櫃設計旅館，充滿文青氣息。' },
+                { title: '拉脫維亞 - 里加', content: '新藝術建築區和舊城區附近有許多評價良好的酒店和公寓，例如 Wellton Centrum Hotel & Spa, Radisson Hotel Old Town Riga。' },
+                { title: '拉脫維亞 - 里加 (推薦)', content: 'Grand Poet Hotel: 位置優越，設計感十足，早餐豐盛。' },
+                { title: '拉脫維亞 - 里加 (推薦)', content: 'Wellton Riverside SPA Hotel: 附設 SPA，價格實惠，靠近老城與河岸。' },
+                { title: '立陶宛 - 維爾紐斯', content: '舊城區及其周邊區域是住宿的最佳選擇。例如 Cozy Studio in the heart of Vilnius Old Town (民宿)。' },
+                { title: '立陶宛 - 維爾紐斯 (推薦)', content: 'Artagonist Art Hotel: 地點絕佳，設計前衛且價格合理。' },
+                { title: '立陶宛 - 維爾紐斯 (推薦)', content: 'Hotel PACAI: 具有歷史背景的五星級藝術設計旅館。' }
+            ],
+            travelTips: [ // Combined original tips with new tips
+                '提前預訂跨國巴士票，通常能搶到折扣票。',
+                '加入巴士公司（如Lux Express）的會員，累積點數折抵車票。',
+                '在城市內，如果景點集中，多利用步行或購買城市卡/交通卡。',
+                '考慮自駕，尤其是有多人同行時，分攤租車費用會更划算。',
+                '考慮入住公寓式酒店，通常配有廚房，可以自己烹飪，節省餐費。',
+                "📱 建議購買波羅的海三國通用的 eSIM 卡（如 Airalo），方便隨時查地圖與訂票。",
+                "🏰 各國老城區都極具魅力，建議住在城區內，更能感受清晨與夜晚的寧靜氛圍。",
+                "🍰 不妨放慢腳步，慢慢挑選咖啡館與餐廳，許多在地甜點與創意料理都值得一試。",
+                "🚍 城市間的移動建議搭乘早上的班次，這樣中午就能抵達下個城市並辦理入住。",
+                "🧭 旅途中若想調整節奏，三國都有不少手作市集、二手市集或博物館可作為替代方案。"
+            ],
+            countryData: {
+                estonia: { name: '愛沙尼亞', capital: '塔林', size: 45339 },
+                latvia: { name: '拉脫維亞', capital: '里加', size: 64589 },
+                lithuania: { name: '立陶宛', capital: '維爾紐斯', size: 65300 }
+            },
+            daysPerCountry: [4, 5, 5] // Data for the doughnut chart
+        };
+
+        const navButtons = document.querySelectorAll('.nav-btn');
+        const contentSections = document.querySelectorAll('.content-section');
+        const attractionsGrid = document.getElementById('attractions-grid');
+        const attractionsFilterContainer = document.getElementById('attractions-filter-container'); 
+        const cuisineGrid = document.getElementById('cuisine-grid'); 
+        const cuisineFilterContainer = document.getElementById('cuisine-filter-container'); 
+        const museumsGrid = document.getElementById('museums-grid'); 
+        const museumsFilterContainer = document.getElementById('museums-filter-container'); 
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalBody = document.getElementById('modal-body');
+        const modalClose = document.getElementById('modal-close');
+        const mapContainer = document.getElementById('map-container');
+        const mapInfo = document.getElementById('map-info');
+        const estoniaAttractionMapContainer = document.getElementById('estonia-attraction-map-container');
+        const latviaAttractionMapContainer = document.getElementById('latvia-attraction-map-container');
+        const lithuaniaAttractionMapContainer = document.getElementById('lithuania-attraction-map-container');
+
+        // Elements for itinerary and transport
+        const itineraryContainer = document.getElementById('itinerary-content');
+        const dailyPlanCountryTabs = document.getElementById('daily-plan-country-tabs');
+        const intercityTransportList = document.getElementById('intercity-transport-list');
+        const localTransportAccordion = document.getElementById('local-transport-accordion');
+        const accommodationList = document.getElementById('accommodation-list');
+        const tipsList = document.getElementById('tips-list');
+
+        // Gemini API elements
+        const geminiSuggestBtn = document.getElementById('gemini-suggest-btn');
+        const geminiLoadingSpinner = document.getElementById('gemini-loading-spinner');
+        let currentModalItem = null; // To store the item currently displayed in the modal
+
+
+        function switchTab(targetId) {
+            navButtons.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.target === targetId);
+            });
+            contentSections.forEach(section => {
+                section.classList.toggle('active', section.id === targetId);
+            });
+            // Special handling for initial load of daily-plan tab
+            if (targetId === 'daily-plan' && itineraryContainer.innerHTML === '') {
+                renderDailyItinerary('estonia'); // Default to Estonia
+                dailyPlanCountryTabs.querySelector('[data-country="estonia"]').classList.add('active-tab');
+                dailyPlanCountryTabs.querySelector('[data-country="estonia"]').classList.remove('inactive-tab');
+            }
+        }
+
+        navButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                switchTab(button.dataset.target);
+            });
         });
 
-        placeLi.appendChild(placeBtn);
-        placesUl.appendChild(placeLi);
-      });
+        function renderAttractions(filter = 'all') {
+            attractionsGrid.innerHTML = '';
+            const filteredData = mainData.attractions.filter(item => filter === 'all' || item.country === filter);
+            
+            filteredData.forEach(item => {
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-xl shadow-md p-6 flex flex-col justify-between transition-transform hover:scale-105 country-${item.country}`;
+                card.innerHTML = `
+                    <div>
+                        <h3 class="text-xl font-bold mb-2">${item.title}</h3>
+                        <p class="text-gray-600 mb-4">${item.content.substring(0, 50)}...</p>
+                    </div>
+                    <button class="open-modal-btn mt-4 bg-gray-800 text-white font-bold py-2 px-4 rounded-full self-start hover:bg-gray-700">查看詳情</button>
+                `;
+                card.querySelector('.open-modal-btn').addEventListener('click', () => {
+                    modalTitle.textContent = item.title;
+                    modalBody.innerHTML = `<p>${item.content}</p>`;
+                    geminiSuggestBtn.style.display = 'none'; // Hide Gemini button for attractions
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                });
+                attractionsGrid.appendChild(card);
+            });
+        }
 
-      dayLi.appendChild(dayBtn);
-      dayLi.appendChild(placesUl);
-      daysUl.appendChild(dayLi);
-    });
+        attractionsFilterContainer.addEventListener('click', (e) => {
+            if (e.target.classList.contains('attractions-filter-btn')) {
+                // Remove active class from all buttons
+                attractionsFilterContainer.querySelectorAll('.attractions-filter-btn').forEach(btn => {
+                    btn.classList.remove('active-filter');
+                    btn.classList.add('inactive-filter');
+                });
+                // Add active class to the clicked button
+                e.target.classList.add('active-filter');
+                e.target.classList.remove('inactive-filter');
+                renderAttractions(e.target.dataset.filter);
+            }
+        });
 
-    cityLi.appendChild(cityBtn);
-    cityLi.appendChild(daysUl);
-    ul.appendChild(cityLi);
-  });
+        function renderCuisine(filter = 'all') {
+            cuisineGrid.innerHTML = '';
+            const filteredData = mainData.cuisine.filter(item => {
+                if (filter === 'all') {
+                    return true;
+                } else if (['estonia', 'latvia', 'lithuania'].includes(filter)) {
+                    return item.country === filter;
+                } else if (['restaurant', 'coffee', 'traditional'].includes(filter)) {
+                    return item.type === filter;
+                }
+                return false; 
+            });
 
-  sidebar.appendChild(ul);
-}
+            filteredData.forEach(item => {
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-xl shadow-md p-6 flex flex-col justify-between transition-transform hover:scale-105 country-${item.country}`;
+                card.innerHTML = `
+                    <div>
+                        <h3 class="text-xl font-bold mb-2">${item.name}</h3>
+                        <p class="text-gray-600 mb-4">${item.description.substring(0, 50)}...</p>
+                    </div>
+                    <button class="open-modal-btn mt-4 bg-gray-800 text-white font-bold py-2 px-4 rounded-full self-start hover:bg-gray-700"
+                            data-item-name="${item.name}" data-item-description="${item.description}">查看詳情</button>
+                `;
+                card.querySelector('.open-modal-btn').addEventListener('click', (e) => {
+                    const itemName = e.target.dataset.itemName;
+                    const itemDescription = e.target.dataset.itemDescription;
+                    modalTitle.textContent = itemName;
+                    modalBody.innerHTML = `<p>${itemDescription}</p>`;
+                    
+                    // Set current item for Gemini API
+                    currentModalItem = { name: itemName, description: itemDescription };
+                    geminiSuggestBtn.style.display = 'flex'; // Show Gemini button for cuisine
+                    geminiSuggestBtn.disabled = false;
+                    geminiLoadingSpinner.classList.add('hidden');
 
-function openPlaceInGoogleMap(name_cn, name_en) {
-  // 使用城市+景點名查詢 Google Map (優先用英文，失敗用中文)
-  const query = encodeURIComponent(name_en || name_cn);
-  const url = `https://www.google.com/maps/search/?api=1&query=${query}`;
-  window.open(url, '_blank');
-}
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                });
+                cuisineGrid.appendChild(card);
+            });
+        }
 
-// 側邊欄切換
-toggleSidebarBtn.addEventListener('click', () => {
-  sidebar.classList.toggle('visible');
-});
+        cuisineFilterContainer.addEventListener('click', (e) => {
+            if (e.target.classList.contains('cuisine-filter-btn')) {
+                cuisineFilterContainer.querySelectorAll('.cuisine-filter-btn').forEach(btn => {
+                    btn.classList.remove('active-filter');
+                    btn.classList.add('inactive-filter');
+                });
+                e.target.classList.add('active-filter');
+                e.target.classList.remove('inactive-filter');
 
-createItineraryMenu();
+                renderCuisine(e.target.dataset.filter);
+            }
+        });
 
-</script>
+        function renderMuseums(filter = 'all') {
+            museumsGrid.innerHTML = '';
+            const filteredData = mainData.museums.filter(item => filter === 'all' || item.country === filter);
+
+            filteredData.forEach(item => {
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-xl shadow-md p-6 flex flex-col justify-between transition-transform hover:scale-105 country-${item.country}`;
+                card.innerHTML = `
+                    <div>
+                        <h3 class="text-xl font-bold mb-2">${item.name}</h3>
+                        <p class="text-gray-600 mb-4">${item.description.substring(0, 50)}...</p>
+                    </div>
+                    <button class="open-modal-btn mt-4 bg-gray-800 text-white font-bold py-2 px-4 rounded-full self-start hover:bg-gray-700">查看詳情</button>
+                `;
+                card.querySelector('.open-modal-btn').addEventListener('click', () => {
+                    modalTitle.textContent = item.name;
+                    modalBody.innerHTML = `<p>${item.description}</p>`;
+                    geminiSuggestBtn.style.display = 'none'; // Hide Gemini button for museums
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                });
+                museumsGrid.appendChild(card);
+            });
+        }
+
+        museumsFilterContainer.addEventListener('click', (e) => {
+            if (e.target.classList.contains('museums-filter-btn')) {
+                museumsFilterContainer.querySelectorAll('.museums-filter-btn').forEach(btn => {
+                    btn.classList.remove('active-filter');
+                    btn.classList.add('inactive-filter');
+                });
+                e.target.classList.add('active-filter');
+                e.target.classList.remove('inactive-filter');
+
+                renderMuseums(e.target.dataset.filter);
+            }
+        });
+
+
+        modalClose.addEventListener('click', () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            currentModalItem = null; // Clear current item when modal closes
+        });
+        
+        modal.addEventListener('click', (e) => {
+            if(e.target === modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                currentModalItem = null; // Clear current item when modal closes
+            }
+        });
+
+        mapContainer.addEventListener('click', (e) => {
+            const countryDiv = e.target.closest('.map-country');
+            if (countryDiv) {
+                const countryId = countryDiv.dataset.country;
+                mapInfo.textContent = `${mainData.countryData[countryId].name} 的首都是 ${mainData.countryData[countryId].capital}`;
+            }
+        });
+
+        function renderLocalTransportAccordion() { 
+            localTransportAccordion.innerHTML = ''; 
+            const items = [mainData.localTransportInfo.international, mainData.localTransportInfo.city];
+            localTransportAccordion.innerHTML = items.map((item, index) => `
+                <div class="border-b">
+                    <button class="accordion-btn w-full text-left p-4 text-xl font-semibold flex justify-between items-center hover:bg-gray-50">
+                        <span>${item.title}</span>
+                        <span class="transform transition-transform ${index === 0 ? '' : 'rotate-180'}">▼</span>
+                    </button>
+                    <div class="accordion-content overflow-hidden transition-all duration-500 ease-in-out ${index === 0 ? 'max-h-96' : 'max-h-0'}">
+                        <div class="p-4 text-gray-700">${item.content}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            localTransportAccordion.querySelectorAll('.accordion-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const content = btn.nextElementSibling;
+                    const icon = btn.querySelector('span:last-child');
+                    if (content.style.maxHeight && content.style.maxHeight !== '0px') {
+                        content.style.maxHeight = '0px';
+                        icon.style.transform = 'rotate(180deg)';
+                    } else {
+                        content.style.maxHeight = content.scrollHeight + 'px';
+                        icon.style.transform = 'rotate(0deg)';
+                    }
+                });
+            });
+        }
+
+        function renderAccommodationList() { 
+            accommodationList.innerHTML = mainData.accommodation.map(item => `
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <h4 class="font-bold text-lg">${item.title}</h4>
+                    <p class="text-gray-600">${item.content}</p>
+                </div>
+            `).join('');
+        }
+
+        function renderTipsList() { 
+            tipsList.innerHTML = mainData.travelTips.map(tip => `<li class="flex items-start"><span class="mr-2 mt-1">💡</span><span>${tip}</span></li>`).join('');
+        }
+        
+        function createCountrySizeChart() {
+            const ctx = document.getElementById('country-size-chart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [mainData.countryData.estonia.name, mainData.countryData.latvia.name, mainData.countryData.lithuania.name],
+                    datasets: [{
+                        label: '國土面積 (km²)',
+                        data: [mainData.countryData.estonia.size, mainData.countryData.latvia.size, mainData.countryData.lithuania.size],
+                        backgroundColor: ['rgba(20, 184, 166, 0.6)', 'rgba(249, 115, 22, 0.6)', 'rgba(34, 197, 94, 0.6)'],
+                        borderColor: ['rgb(20, 184, 166)', 'rgb(249, 115, 22)', 'rgb(34, 197, 94)'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += new Intl.NumberFormat('en-US').format(context.parsed.y) + ' km²';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#e5e7eb' }
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createTransportTimeChart() {
+            const ctx = document.getElementById('transport-time-chart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['塔林 ↔ 里加', '里加 ↔ 維爾紐斯'],
+                    datasets: [{
+                        label: '交通時間 (小時)',
+                        data: [4, 4],
+                        backgroundColor: ['rgba(59, 130, 246, 0.6)', 'rgba(139, 92, 246, 0.6)'],
+                        borderColor: ['rgb(59, 130, 246)', 'rgb(139, 92, 246)'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: { color: '#e5e7eb' }
+                        },
+                        y: {
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderAttractionMap() {
+            estoniaAttractionMapContainer.innerHTML = '';
+            latviaAttractionMapContainer.innerHTML = '';
+            lithuaniaAttractionMapContainer.innerHTML = '';
+
+            mainData.attractions.forEach((attraction) => {
+                const marker = document.createElement('div');
+                marker.className = 'map-marker';
+                marker.style.top = attraction.mapPos.top;
+                marker.style.left = attraction.mapPos.left;
+                marker.title = attraction.title;
+
+                marker.addEventListener('click', () => {
+                    modalTitle.textContent = attraction.title;
+                    modalBody.innerHTML = `<p>${attraction.content}</p>`;
+                    geminiSuggestBtn.style.display = 'none'; // Hide Gemini button for attractions
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                });
+
+                let targetContainer;
+                if (attraction.country === 'estonia') {
+                    targetContainer = estoniaAttractionMapContainer;
+                } else if (attraction.country === 'latvia') {
+                    targetContainer = latviaAttractionMapContainer;
+                } else if (attraction.country === 'lithuania') {
+                    targetContainer = lithuaniaAttractionMapContainer;
+                }
+                if (targetContainer) {
+                    targetContainer.appendChild(marker);
+                }
+            });
+        }
+
+        // Function to render daily itinerary
+        const renderDailyItinerary = (country) => {
+            const data = mainData.itineraryDetails[country] || [];
+            itineraryContainer.innerHTML = data.map(item => `
+                <div class="mb-4 border border-gray-200 rounded-lg bg-white shadow-sm">
+                    <button class="accordion-button w-full text-left p-4 flex justify-between items-center transition duration-300 hover:bg-teal-50">
+                        <span class="font-semibold text-lg text-stone-800">第 ${item.day} 天: ${item.title}</span>
+                        <span class="accordion-icon text-teal-600 font-bold text-2xl transform transition-transform duration-300">-</span>
+                    </button>
+                    <div class="accordion-content px-4 pb-4 text-stone-600">
+                        <p>${item.content}</p>
+                        <p class="mt-2 text-sm text-teal-700 font-semibold">📍 當日住宿地點: ${item.location}</p>
+                    </div>
+                </div>
+            `).join('');
+            addAccordionListeners();
+        };
+        
+        // Function to add accordion listeners
+        const addAccordionListeners = () => {
+            const buttons = document.querySelectorAll('.accordion-button');
+            buttons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const content = button.nextElementSibling;
+                    const icon = button.querySelector('.accordion-icon');
+                    const isOpen = content.classList.contains('open');
+
+                    // Close all other open accordions
+                    document.querySelectorAll('.accordion-content.open').forEach(openContent => {
+                        if (openContent !== content) { 
+                            openContent.classList.remove('open');
+                            openContent.previousElementSibling.querySelector('.accordion-icon').textContent = '+';
+                        }
+                    });
+                    
+                    if (!isOpen) {
+                        content.classList.add('open');
+                        icon.textContent = '-';
+                    } else {
+                        content.classList.remove('open');
+                        icon.textContent = '+';
+                    }
+                });
+            });
+            // Open the first accordion by default
+            const firstAccordion = document.querySelector('.accordion-content');
+            if(firstAccordion) {
+                firstAccordion.classList.add('open');
+                firstAccordion.previousElementSibling.querySelector('.accordion-icon').textContent = '-';
+            }
+        };
+
+        // Function to render intercity transport
+        const renderIntercityTransport = () => {
+            intercityTransportList.innerHTML = mainData.intercityTransport.map(item => `
+                <li class="border-b border-gray-200 pb-3">
+                    <p class="font-semibold text-stone-800">${item.from} → ${item.to}</p>
+                    <p class="text-sm text-stone-600">${item.method} (${item.duration})</p>
+                    <a href="${item.link}" target="_blank" rel="noopener noreferrer" class="text-sm text-teal-600 hover:text-teal-800 hover:underline">查詢班次 →</a>
+                </li>
+            `).join('');
+        };
+
+        // Function to create days per country chart
+        const createDaysPerCountryChart = () => {
+            const ctx = document.getElementById('daysPerCountryChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['🇪🇪 愛沙尼亞', '🇱🇻 拉脫維亞', '🇱🇹 立陶宛'],
+                    datasets: [{
+                        label: '停留天數',
+                        data: mainData.daysPerCountry,
+                        backgroundColor: [
+                            'rgba(15, 118, 110, 0.7)',  
+                            'rgba(13, 148, 136, 0.7)',
+                            'rgba(20, 184, 166, 0.7)'  
+                        ],
+                        borderColor: [
+                            'rgba(15, 118, 110, 1)',
+                            'rgba(13, 148, 136, 1)',
+                            'rgba(20, 184, 166, 1)'
+                        ],
+                        borderWidth: 1,
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    family: "'Noto Sans TC', sans-serif",
+                                    size: 14
+                                },
+                                color: '#44403c'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += context.parsed + ' 天';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+        };
+
+        // Event listeners for daily plan country tabs
+        dailyPlanCountryTabs.querySelectorAll('.country-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                dailyPlanCountryTabs.querySelectorAll('.country-tab').forEach(t => {
+                    t.classList.remove('active-tab');
+                    t.classList.add('inactive-tab');
+                });
+                tab.classList.add('active-tab');
+                tab.classList.remove('inactive-tab');
+                renderDailyItinerary(tab.dataset.country);
+            });
+        });
+
+        // Gemini API integration
+        geminiSuggestBtn.addEventListener('click', async () => {
+            if (!currentModalItem) return;
+
+            geminiSuggestBtn.disabled = true;
+            geminiLoadingSpinner.classList.remove('hidden');
+
+            const prompt = `請提供關於「${currentModalItem.name}」（描述：${currentModalItem.description}）的更多有趣資訊或相關背景知識。請用繁體中文回答，並保持內容簡潔易懂。`;
+
+            try {
+                let chatHistory = [];
+                chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+                const payload = { contents: chatHistory };
+                const apiKey = ""; // Canvas will automatically provide the API key
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const result = await response.json();
+                if (result.candidates && result.candidates.length > 0 &&
+                    result.candidates[0].content && result.candidates[0].content.parts &&
+                    result.candidates[0].content.parts.length > 0) {
+                    const text = result.candidates[0].content.parts[0].text;
+                    modalBody.innerHTML += `<p class="mt-4 border-t pt-4 text-gray-700"><strong>✨ 更多資訊：</strong><br>${text}</p>`;
+                } else {
+                    modalBody.innerHTML += `<p class="mt-4 border-t pt-4 text-red-500">無法獲取更多資訊，請稍後再試。</p>`;
+                }
+            } catch (error) {
+                console.error('Gemini API Error:', error);
+                modalBody.innerHTML += `<p class="mt-4 border-t pt-4 text-red-500">載入資訊時發生錯誤。</p>`;
+            } finally {
+                geminiSuggestBtn.disabled = false;
+                geminiLoadingSpinner.classList.add('hidden');
+            }
+        });
+
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderAttractions();
+            renderCuisine(); // Initialize cuisine section
+            renderMuseums(); 
+            renderLocalTransportAccordion(); 
+            renderIntercityTransport(); 
+            renderAccommodationList(); 
+            renderTipsList(); 
+            createCountrySizeChart();
+            createTransportTimeChart();
+            renderAttractionMap(); 
+            createDaysPerCountryChart(); 
+            
+            // Set initial active tab for daily plan
+            renderDailyItinerary('estonia');
+            dailyPlanCountryTabs.querySelector('[data-country="estonia"]').classList.add('active-tab');
+            dailyPlanCountryTabs.querySelector('[data-country="estonia"]').classList.remove('inactive-tab');
+        });
+    </script>
 </body>
 </html>
+
