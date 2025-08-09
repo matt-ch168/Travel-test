@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>波羅的海+赫爾辛基 12天行程地圖</title>
+<!-- Leaflet CSS -->
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+<style>
+  html, body {
+    margin:0; padding:0; height:100%;
+    font-family: Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #map {
+    position: fixed;
+    top:0; bottom:0; left:0; right:0;
+    z-index: 1;
+  }
+  #sidebar {
+    position: fixed;
+    top: 0; bottom: 0; left: 0;
+    width: 280px;
+    max-width: 80vw;
+    background: #fff;
+    overflow-y: auto;
+    box-shadow: 2px 0 5px rgba(0,0,0,0.3);
+    padding: 10px 15px;
+    z-index: 1000;
+    transform: translateX(-300px);
+    transition: transform 0.3s ease;
+  }
+  #sidebar.visible {
+    transform: translateX(0);
+  }
+  #toggleSidebarBtn {
+    position: fixed;
+    top: 15px; left: 15px;
+    z-index: 1100;
+    background: #0078d7;
+    border: none;
+    color: white;
+    padding: 8px 12px;
+    border-radius: 5px;
+    font-weight: bold;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+  #toggleSidebarBtn:active {
+    background: #005fa3;
+  }
+  ul.tree, ul.tree ul {
+    list-style: none;
+    padding-left: 1em;
+  }
+  ul.tree {
+    margin: 0;
+  }
+  ul.tree ul {
+    margin-left: 10px;
+  }
+  ul.tree li {
+    margin: 0.3em 0;
+  }
+  button.toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 1em;
+    padding: 4px;
+    color: #0078d7;
+    text-align: left;
+    width: 100%;
+  }
+  button.toggle:focus {
+    outline: 2px solid #0078d7;
+  }
+  li.place > button {
+    font-weight: normal;
+    font-size: 0.9em;
+    color: #333;
+    white-space: normal;
+  }
+  .place-name {
+    font-weight: 600;
+  }
+  .desc {
+    font-size: 0.85em;
+    color: #666;
+  }
+  li.expanded > button.toggle {
+    font-weight: 700;
+  }
+  @media (max-width: 600px) {
+    #sidebar {
+      width: 80vw;
+    }
+  }
+</style>
+</head>
+<body>
+<button id="toggleSidebarBtn" aria-label="切換行程側邊欄">行程</button>
+<div id="sidebar" aria-label="行程目錄" role="navigation"></div>
+<div id="map"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const itinerary = [
+  {
+    city: "維爾紐斯 / Vilnius",
+    days: [
+      {
+        day: "Day 1",
+        title: "維爾紐斯市區 Day 1",
+        places: [
+          {name_cn:"黎明之門",name_en:"Gate of Dawn",desc_cn:"維爾紐斯著名古城門",desc_en:"Famous old city gate"},
+          {name_cn:"聖泰瑞莎教堂",name_en:"St. Theresa's Church",desc_cn:"巴洛克風格教堂",desc_en:"Baroque style church"},
+          {name_cn:"聖三一教堂",name_en:"Holy Trinity Church",desc_cn:"重要的宗教建築",desc_en:"Important religious building"},
+          {name_cn:"立陶宛國家愛樂協會",name_en:"Lithuanian National Philharmonic",desc_cn:"音樂表演場地",desc_en:"Music performance venue"},
+          {name_cn:"維爾紐斯市政廳",name_en:"Vilnius Town Hall",desc_cn:"城市行政中心",desc_en:"City administration center"}
+        ]
+      },
+      {
+        day: "Day 2",
+        title: "維爾紐斯市區 Day 2",
+        places: [
+          {name_cn:"皮利斯街",name_en:"Pilies Street",desc_cn:"熱鬧街道與商店",desc_en:"Lively street with shops"},
+          {name_cn:"簽署之屋",name_en:"House of Signatories",desc_cn:"立陶宛獨立宣言簽署地",desc_en:"Site of independence signing"},
+          {name_cn:"文學街",name_en:"Literature Street",desc_cn:"特色壁畫街",desc_en:"Street of literary murals"},
+          {name_cn:"琥珀博物館",name_en:"Amber Museum",desc_cn:"展示琥珀寶石",desc_en:"Exhibits amber gems"},
+          {name_cn:"立陶宛總統府",name_en:"Presidential Palace",desc_cn:"總統辦公地點",desc_en:"President's office"},
+          {name_cn:"維爾紐斯大學",name_en:"Vilnius University",desc_cn:"歷史悠久的大學",desc_en:"Historic university"}
+        ]
+      },
+      {
+        day: "Day 3",
+        title: "維爾紐斯 + 特拉凱一日遊",
+        places: [
+          {name_cn:"維爾紐斯主教座堂",name_en:"Vilnius Cathedral",desc_cn:"哥德式教堂",desc_en:"Gothic church"},
+          {name_cn:"主教座堂鐘塔",name_en:"Cathedral Bell Tower",desc_cn:"著名鐘塔",desc_en:"Famous bell tower"},
+          {name_cn:"奇蹟地磚",name_en:"Miracle Tiles",desc_cn:"傳說帶來好運的地磚",desc_en:"Legendary lucky tiles"},
+          {name_cn:"格迪米納斯塔",name_en:"Gediminas Tower",desc_cn:"維爾紐斯地標",desc_en:"Vilnius landmark"},
+          {name_cn:"聖安妮教堂",name_en:"St. Anne's Church",desc_cn:"哥德式教堂",desc_en:"Gothic church"},
+          {name_cn:"聖母主教座堂",name_en:"Church of St. Mary",desc_cn:"重要教堂",desc_en:"Important church"},
+          {name_cn:"對岸共和國",name_en:"Republic of Užupis",desc_cn:"藝術家共和國",desc_en:"Artists' republic"},
+          {name_cn:"【城市移動】前往特拉凱（約30-40分鐘）",name_en:"[Travel] To Trakai (~30-40 min)",desc_cn:"",desc_en:""}
+        ]
+      }
+    ]
+  },
+  {
+    city: "特拉凱 / Trakai",
+    days: [
+      {
+        day: "Day 3",
+        title: "特拉凱一日遊",
+        places: [
+          {name_cn:"特拉凱城堡",name_en:"Trakai Castle",desc_cn:"湖中城堡",desc_en:"Castle on lake"},
+          {name_cn:"特拉凱湖",name_en:"Lake Galvė",desc_cn:"城堡湖泊",desc_en:"Lake by castle"},
+          {name_cn:"特拉凱歷史博物館",name_en:"Trakai History Museum",desc_cn:"介紹特拉凱歷史",desc_en:"Trakai history museum"}
+        ]
+      }
+    ]
+  },
+  {
+    city: "里加 / Riga",
+    days: [
+      {
+        day: "Day 4",
+        title: "里加市區 Day 1",
+        places: [
+          {name_cn:"【城市移動】維爾紐斯→里加 約4-5小時",name_en:"[Travel] Vilnius → Riga (~4-5h)",desc_cn:"",desc_en:""},
+          {name_cn:"自由紀念碑",name_en:"Freedom Monument",desc_cn:"拉脫維亞獨立象徵",desc_en:"Symbol of Latvian independence"},
+          {name_cn:"萊瑪時鐘",name_en:"Laima Clock",desc_cn:"著名地標時鐘",desc_en:"Famous landmark clock"},
+          {name_cn:"拉脫維亞國家歌劇院",name_en:"Latvian National Opera",desc_cn:"歌劇院",desc_en:"Opera house"},
+          {name_cn:"聖彼得教堂",name_en:"St. Peter's Church",desc_cn:"古老教堂",desc_en:"Historic church"},
+          {name_cn:"市政廳廣場",name_en:"Town Hall Square",desc_cn:"市中心廣場",desc_en:"Central square"},
+          {name_cn:"黑頭宮",name_en:"House of the Blackheads",desc_cn:"中世紀建築",desc_en:"Medieval building"},
+          {name_cn:"羅蘭雕像",name_en:"Roland Statue",desc_cn:"象徵司法與權力",desc_en:"Symbol of justice and power"},
+          {name_cn:"槍手廣場",name_en:"Gunpowder Square",desc_cn:"歷史地點",desc_en:"Historic site"}
+        ]
+      },
+      {
+        day: "Day 5",
+        title: "里加市區 Day 2",
+        places: [
+          {name_cn:"圓頂廣場",name_en:"Dome Square",desc_cn:"歷史廣場",desc_en:"Historic square"},
+          {name_cn:"里加主教座堂",name_en:"Riga Cathedral",desc_cn:"大型教堂",desc_en:"Large cathedral"},
+          {name_cn:"里加城堡",name_en:"Riga Castle",desc_cn:"城堡建築",desc_en:"Castle building"},
+          {name_cn:"聖雅各主教座堂",name_en:"St. Jacob's Cathedral",desc_cn:"重要教堂",desc_en:"Important church"},
+          {name_cn:"拉脫維亞國會",name_en:"Latvian Parliament",desc_cn:"國會建築",desc_en:"Parliament building"},
+          {name_cn:"里加三兄弟",name_en:"Three Brothers",desc_cn:"歷史建築群",desc_en:"Historic buildings"},
+          {name_cn:"瑞典門",name_en:"Swedish Gate",desc_cn:"古城門",desc_en:"Old city gate"},
+          {name_cn:"里加城牆",name_en:"Riga City Wall",desc_cn:"古城牆遺址",desc_en:"City wall ruins"},
+          {name_cn:"雅各布營房",name_en:"Jacob Barracks",desc_cn:"歷史建築",desc_en:"Historic barracks"},
+          {name_cn:"里加火藥塔",name_en:"Powder Tower",desc_cn:"古老炮塔",desc_en:"Old tower"},
+          {name_cn:"里維廣場",name_en:"Livu Square",desc_cn:"熱鬧廣場",desc_en:"Lively square"},
+          {name_cn:"里加貓之屋",name_en:"Cat House",desc_cn:"奇特建築",desc_en:"Unique building"},
+          {name_cn:"大小基爾特之屋",name_en:"Great and Small Guild Halls",desc_cn:"古老公會建築",desc_en:"Old guild halls"},
+          {name_cn:"聖誕主教座堂",name_en:"St. Gertrude's Cathedral",desc_cn:"教堂建築",desc_en:"Church building"},
+          {name_cn:"新藝術建築群",name_en:"Art Nouveau District",desc_cn:"著名建築群",desc_en:"Famous architecture district"}
+        ]
+      }
+    ]
+  },
+  {
+    city: "塔林 / Tallinn",
+    days: [
+      {
+        day: "Day 6",
+        title: "塔林市區 下城區",
+        places: [
+          {name_cn:"維魯門",name_en:"Viru Gate",desc_cn:"中世紀城門",desc_en:"Medieval gate"},
+          {name_cn:"市政廳",name_en:"Town Hall",desc_cn:"歷史建築",desc_en:"Historic building"},
+          {name_cn:"聖尼古拉教堂",name_en:"St. Nicholas Church",desc_cn:"博物館與教堂",desc_en:"Museum and church"},
+          {name_cn:"市政廳藥局",name_en:"Town Hall Pharmacy",desc_cn:"歷史藥局",desc_en:"Historic pharmacy"},
+          {name_cn:"聖靈教堂",name_en:"Church of the Holy Spirit",desc_cn:"教堂",desc_en:"Church"},
+          {name_cn:"大基爾特之屋",name_en:"Great Guild Hall",desc_cn:"中世紀會館",desc_en:"Medieval guild hall"},
+          {name_cn:"黑人頭兄弟會",name_en:"House of the Blackheads",desc_cn:"歷史建築",desc_en:"Historic building"},
+          {name_cn:"聖奧拉夫教堂",name_en:"St. Olaf's Church",desc_cn:"古老教堂",desc_en:"Ancient church"},
+          {name_cn:"三姊妹",name_en:"Three Sisters",desc_cn:"中世紀住宅",desc_en:"Medieval houses"},
+          {name_cn:"大海岸城門",name_en:"Great Coastal Gate",desc_cn:"古城門",desc_en:"Old coastal gate"}
+        ]
+      },
+      {
+        day: "Day 7",
+        title: "塔林市區 上城區",
+        places: [
+          {name_cn:"自由廣場",name_en:"Freedom Square",desc_cn:"市中心廣場",desc_en:"City center square"},
+          {name_cn:"聖約翰教堂",name_en:"St. John's Church",desc_cn:"教堂",desc_en:"Church"},
+          {name_cn:"防禦工事博物館",name_en:"Museum of Defence",desc_cn:"博物館",desc_en:"Museum"},
+          {name_cn:"座堂山城堡",name_en:"Toompea Castle",desc_cn:"古堡",desc_en:"Ancient castle"},
+          {name_cn:"亞歷山大涅夫斯基主教座堂",name_en:"Alexander Nevsky Cathedral",desc_cn:"東正教大教堂",desc_en:"Orthodox cathedral"},
+          {name_cn:"塔林聖母主教座堂",name_en:"St. Mary's Cathedral",desc_cn:"教堂",desc_en:"Cathedral"},
+          {name_cn:"口圖觀景台",name_en:"Kohtuotsa Viewing Platform",desc_cn:"觀景台",desc_en:"Viewing platform"},
+          {name_cn:"帕特苦莉觀景台",name_en:"Patkuli Viewing Platform",desc_cn:"觀景台",desc_en:"Viewing platform"},
+          {name_cn:"telliskivi creative city",name_en:"Telliskivi Creative City",desc_cn:"創意園區",desc_en:"Creative hub"},
+          {name_cn:"戶外博物館",name_en:"Open Air Museum",desc_cn:"露天博物館",desc_en:"Open air museum"},
+          {name_cn:"愛沙尼亞藝術博物館",name_en:"Estonian Art Museum",desc_cn:"藝術博物館",desc_en:"Art museum"},
+          {name_cn:"卡利柯治皇宮",name_en:"Kadriorg Palace",desc_cn:"巴洛克風宮殿",desc_en:"Baroque palace"}
+        ]
+      },
+      {
+        day: "Day 8",
+        title: "塔林市區 自由補充行程",
+        places: [
+          {name_cn:"Kalamaja 港區",name_en:"Kalamaja",desc_cn:"文青區",desc_en:"Hipster district"},
+          {name_cn:"海洋博物館",name_en:"Seaplane Harbour Museum",desc_cn:"海事博物館",desc_en:"Maritime museum"}
+        ]
+      }
+    ]
+  },
+  {
+    city: "赫爾辛基 / Helsinki",
+    days: [
+      {
+        day: "Day 9",
+        title: "赫爾辛基市區 Day 1",
+        places: [
+          {name_cn:"【城市移動】塔林→赫爾辛基 渡輪約2小時",name_en:"[Travel] Tallinn → Helsinki (Ferry ~2h)",desc_cn:"",desc_en:""},
+          {name_cn:"赫爾辛基中央車站",name_en:"Helsinki Central Station",desc_cn:"交通樞紐",desc_en:"Transport hub"},
+          {name_cn:"阿黛濃美術館",name_en:"Ateneum Art Museum",desc_cn:"藝術博物館",desc_en:"Art museum"},
+          {name_cn:"參議院廣場",name_en:"Senate Square",desc_cn:"市中心廣場",desc_en:"City center square"},
+          {name_cn:"主教座堂",name_en:"Helsinki Cathedral",desc_cn:"新古典主義教堂",desc_en:"Neoclassical church"},
+          {name_cn:"烏斯佩斯基大教堂",name_en:"Uspenski Cathedral",desc_cn:"東正教大教堂",desc_en:"Orthodox cathedral"}
+        ]
+      },
+      {
+        day: "Day 10",
+        title: "赫爾辛基市區 Day 2",
+        places: [
+          {name_cn:"集市廣場",name_en:"Market Square",desc_cn:"熱鬧市場",desc_en:"Busy market"},
+          {name_cn:"芬蘭堡",name_en:"Suomenlinna Fortress",desc_cn:"海上堡壘",desc_en:"Sea fortress"},
+          {name_cn:"卡姆皮教堂",name_en:"Kamppi Chapel",desc_cn:"寧靜教堂",desc_en:"Quiet chapel"},
+          {name_cn:"赫爾辛基設計區",name_en:"Design District Helsinki",desc_cn:"設計商店區",desc_en:"Design shops area"},
+          {name_cn:"西貝流士公園",name_en:"Sibelius Park",desc_cn:"紀念公園",desc_en:"Memorial park"},
+          {name_cn:"西貝流士紀念碑",name_en:"Sibelius Monument",desc_cn:"音樂家紀念碑",desc_en:"Musician monument"}
+        ]
+      },
+      {
+        day: "Day 11",
+        title: "赫爾辛基市區 Day 3",
+        places: [
+          {name_cn:"赫爾辛基動物園",name_en:"Helsinki Zoo",desc_cn:"動物園",desc_en:"Zoo"},
+          {name_cn:"卡雅尼市場",name_en:"Kauppatori Market",desc_cn:"市場",desc_en:"Market"},
+          {name_cn:"芬蘭國家博物館",name_en:"National Museum of Finland",desc_cn:"博物館",desc_en:"Museum"}
+        ]
+      },
+      {
+        day: "Day 12",
+        title: "赫爾辛基市區 Day 4",
+        places: [
+          {name_cn:"新教堂",name_en:"New Church",desc_cn:"教堂",desc_en:"Church"},
+          {name_cn:"赫爾辛基歌劇院",name_en:"Helsinki Opera House",desc_cn:"歌劇院",desc_en:"Opera house"},
+          {name_cn:"國會大廈",name_en:"Parliament House",desc_cn:"國會建築",desc_en:"Parliament building"}
+        ]
+      }
+    ]
+  }
+];
+
+// 預設地圖中心與縮放
+const defaultCenter = [58.6, 24.8];
+const defaultZoom = 6;
+
+const map = L.map('map').setView(defaultCenter, defaultZoom);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution:
+    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+}).addTo(map);
+
+const sidebar = document.getElementById('sidebar');
+const toggleSidebarBtn = document.getElementById('toggleSidebarBtn');
+
+// 建立行程樹狀目錄
+function createItineraryMenu() {
+  const ul = document.createElement('ul');
+  ul.classList.add('tree');
+
+  itinerary.forEach((cityData, cityIndex) => {
+    const cityLi = document.createElement('li');
+    cityLi.classList.add('city');
+
+    const cityBtn = document.createElement('button');
+    cityBtn.classList.add('toggle');
+    cityBtn.textContent = cityData.city;
+    cityBtn.setAttribute('aria-expanded', 'false');
+    cityBtn.setAttribute('aria-controls', `city-days-${cityIndex}`);
+    cityBtn.id = `city-btn-${cityIndex}`;
+
+    const daysUl = document.createElement('ul');
+    daysUl.id = `city-days-${cityIndex}`;
+    daysUl.style.display = 'none';
+
+    cityBtn.addEventListener('click', () => {
+      const expanded = cityBtn.getAttribute('aria-expanded') === 'true';
+      cityBtn.setAttribute('aria-expanded', String(!expanded));
+      if (daysUl.style.display === 'none') {
+        daysUl.style.display = 'block';
+        cityLi.classList.add('expanded');
+      } else {
+        daysUl.style.display = 'none';
+        cityLi.classList.remove('expanded');
+      }
+    });
+
+    cityData.days.forEach((dayData, dayIndex) => {
+      const dayLi = document.createElement('li');
+
+      const dayBtn = document.createElement('button');
+      dayBtn.classList.add('toggle');
+      dayBtn.textContent = `${dayData.day} - ${dayData.title}`;
+      dayBtn.setAttribute('aria-expanded', 'false');
+      dayBtn.setAttribute('aria-controls', `day-places-${cityIndex}-${dayIndex}`);
+      dayBtn.id = `day-btn-${cityIndex}-${dayIndex}`;
+
+      const placesUl = document.createElement('ul');
+      placesUl.id = `day-places-${cityIndex}-${dayIndex}`;
+      placesUl.style.display = 'none';
+
+      dayBtn.addEventListener('click', () => {
+        const expanded = dayBtn.getAttribute('aria-expanded') === 'true';
+        dayBtn.setAttribute('aria-expanded', String(!expanded));
+        if (placesUl.style.display === 'none') {
+          placesUl.style.display = 'block';
+          dayLi.classList.add('expanded');
+        } else {
+          placesUl.style.display = 'none';
+          dayLi.classList.remove('expanded');
+        }
+      });
+
+      dayData.places.forEach(place => {
+        const placeLi = document.createElement('li');
+        placeLi.classList.add('place');
+
+        const placeBtn = document.createElement('button');
+        placeBtn.textContent = place.name_cn;
+        placeBtn.title = place.desc_cn + (place.desc_en ? ' / ' + place.desc_en : '');
+        placeBtn.classList.add('place-name');
+        placeBtn.type = 'button';
+
+        placeBtn.addEventListener('click', () => {
+          openPlaceInGoogleMap(place.name_cn, place.name_en);
+        });
+
+        placeLi.appendChild(placeBtn);
+        placesUl.appendChild(placeLi);
+      });
+
+      dayLi.appendChild(dayBtn);
+      dayLi.appendChild(placesUl);
+      daysUl.appendChild(dayLi);
+    });
+
+    cityLi.appendChild(cityBtn);
+    cityLi.appendChild(daysUl);
+    ul.appendChild(cityLi);
+  });
+
+  sidebar.appendChild(ul);
+}
+
+function openPlaceInGoogleMap(name_cn, name_en) {
+  // 使用城市+景點名查詢 Google Map (優先用英文，失敗用中文)
+  const query = encodeURIComponent(name_en || name_cn);
+  const url = `https://www.google.com/maps/search/?api=1&query=${query}`;
+  window.open(url, '_blank');
+}
+
+// 側邊欄切換
+toggleSidebarBtn.addEventListener('click', () => {
+  sidebar.classList.toggle('visible');
+});
+
+createItineraryMenu();
+
+</script>
+</body>
+</html>
